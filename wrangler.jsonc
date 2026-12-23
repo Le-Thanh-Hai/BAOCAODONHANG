@@ -15,7 +15,6 @@
     "database_name": "procurement-db",
     "migrations_dir": "migrations"
   }],
-  "r2_buckets": [{"binding": "FILES", "bucket_name": "procurement-files"}],
   "keep_vars": true,
   "vars": {},
   "observability": {"enabled": true, "logs": {"invocation_logs": false}}

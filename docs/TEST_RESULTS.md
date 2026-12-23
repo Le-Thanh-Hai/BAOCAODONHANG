@@ -30,3 +30,10 @@ Môi trường kiểm thử 23/12/2026: Node.js 24.24, Wrangler 4.177, D1/R2 c�
 - Wrangler 4.177 đóng gói thành công với `deploy --dry-run`.
 - Chạy Wrangler ở chế độ CI với API Cloudflare mô phỏng trên máy. Khi D1/R2 đã có, Wrangler tìm theo tên và dùng đúng tài nguyên. Khi chưa có, Wrangler yêu cầu tạo tài nguyên rồi gửi cấu hình binding `DB` và `FILES` vào phiên bản Worker `baocaodonhang`.
 - Deploy thật phụ thuộc vào tài khoản Cloudflare, quyền token và tài nguyên đang dùng. Khi tạo D1 mới, áp dụng migration và khởi tạo Admin theo hướng dẫn triển khai.
+
+## Bản sửa Cloudflare 10085
+
+- Bỏ binding R2 khỏi cấu hình triển khai mặc định. D1 `procurement-db` và Static Assets vẫn được liên kết.
+- Kiểm tra kiểu TypeScript, build Vite và Wrangler deploy dry-run thành công.
+- Hai bộ kiểm thử Wrangler cục bộ đạt 7/7 nhóm mỗi bộ. Cấu hình mặc định kiểm tra quản lý đơn hàng, báo cáo, Excel/PDF và thông báo rõ khi sử dụng tính năng kho tệp. Cấu hình có R2 kiểm tra cả thao tác đính kèm và sao lưu. Dữ liệu D1 được xác minh sau khi khởi động lại Worker.
+- Chạy Wrangler CI với Cloudflare API mô phỏng cho cả D1 đã có và D1 tạo mới. Cả hai lần đã gửi phiên bản Worker với D1 và không truy cập API R2. Lượt deploy trên tài khoản Cloudflare thực tế chạy sau khi cập nhật repo.

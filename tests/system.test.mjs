@@ -8,6 +8,7 @@ import {PDFDocument} from 'pdf-lib'
 const origin=process.env.TEST_ORIGIN||'http://localhost:8787'
 const adminPassword=process.env.TEST_ADMIN_PASSWORD
 const basePassword=process.env.TEST_NEW_PASSWORD
+const r2Enabled=process.env.TEST_R2==='1'
 assert(adminPassword&&basePassword,'Cần TEST_ADMIN_PASSWORD và TEST_NEW_PASSWORD trên D1 kiểm thử mới.')
 let admin='',member='',inactive='',part='',ct='',weeklyFileId='',partRevision=1
 const prefix=randomUUID().slice(0,7)
@@ -98,10 +99,17 @@ test('Hợp đồng, hai đợt giao, lọc và cảnh báo Dashboard',async()=>
   assert.equal(dash.alerts[0].kind,'overdue')
   assert.equal(dash.monthly[0].value,12500000)
 })
-test('R2 kiểm tra chữ ký, liên kết phiên bản và thu hồi quyền tải',async()=>{
+test('Tệp đính kèm theo cấu hình R2 và quyền truy cập',async()=>{
   const file=await PDFDocument.create();file.addPage()
   const bytes=await file.save()
   const path='/orders/'+part+'/attachments'
+  if(!r2Enabled) {
+    const response=await expect(path,503,{method:'POST',token:member,raw:bytes,headers:{'X-File-Name':'test.pdf'}})
+    assert.match(response.value.error,/R2/)
+    await expect('/settings/logo',503,{method:'PUT',token:admin,raw:bytes})
+    assert.deepEqual((await expect('/orders/'+part,200,{token:member})).value.attachments,[])
+    return
+  }
   await expect(path,415,{method:'POST',token:member,raw:new Uint8Array([1,2,3]),headers:{'X-File-Name':'test.pdf'}})
   const uploaded=(await expect(path+'?weekly='+weeklyFileId,201,{method:'POST',token:member,raw:bytes,headers:{'X-File-Name':encodeURIComponent('Báo cáo.pdf')}})).value
   const downloaded=(await expect(path+'/'+uploaded.id,200,{token:member})).value
@@ -134,9 +142,15 @@ test('XLSX mẫu, xem trước có lỗi và trùng, nhập từng phần, Excel
 test('Outlook chưa cấu hình, audit, backup, mềm và bảo tồn lịch sử',async()=>{
   assert.equal((await expect('/outlook',200,{token:admin})).value.configured,false)
   await mutate('/outlook/connect',503,admin)
-  const backup=(await mutate('/backup',201,admin)).value
-  await expect('/backup/'+backup.id,200,{token:admin})
-  await expect('/backup/'+backup.id,403,{token:member})
+  if(r2Enabled) {
+    const backup=(await mutate('/backup',201,admin)).value
+    await expect('/backup/'+backup.id,200,{token:admin})
+    await expect('/backup/'+backup.id,403,{token:member})
+  } else {
+    const response=await mutate('/backup',503,admin)
+    assert.match(response.value.error,/R2/)
+    assert.deepEqual((await expect('/backup',200,{token:admin})).value,[])
+  }
   const logs=(await expect('/audit?event=STAGE',200,{token:admin})).value
   assert(logs.some(x=>x.entity_id===part))
   await expect('/orders/'+part+'?revision='+String(partRevision+1),200,{method:'DELETE',token:member})

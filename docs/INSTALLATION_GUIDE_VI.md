@@ -14,7 +14,7 @@
 
 3. Mở `http://localhost:8787`. Đăng nhập Admin `hien` với mật khẩu tạm thời do script hiển thị, rồi đặt mật khẩu mới.
 4. Nếu thực hành đúng mật khẩu tạm thời đã yêu cầu, đặt biến `BOOTSTRAP_PASSWORD` bằng `123456` chỉ trong terminal thử nghiệm ngay trước khi chạy lần đầu `npm run bootstrap`. Xóa biến sau đó. Script từ xa áp dụng mật khẩu khởi tạo riêng tối thiểu 16 ký tự.
-5. `npm test` tạo kho D1/R2 cục bộ cách ly để kiểm thử. `TEST_BROWSER=1` là tuỳ chọn khi máy có Python Playwright và Chromium. Khi cần, đặt `CHROMIUM_PATH` đến tệp Chromium và chép hai workbook tuần 35 đã nhận riêng vào `database/import` trên máy thử nghiệm.
+5. `npm test` tạo D1 cục bộ cách ly để kiểm thử. Sau khi thêm binding R2 theo hướng dẫn bên dưới, đặt biến `TEST_R2=1` để kiểm thử thêm các thao tác trên R2 cục bộ. `TEST_BROWSER=1` là tuỳ chọn khi máy có Python Playwright và Chromium. Khi cần, đặt `CHROMIUM_PATH` đến tệp Chromium và chép hai workbook tuần 35 đã nhận riêng vào `database/import` trên máy thử nghiệm.
 
 ## II. Cloudflare Workers
 
@@ -22,12 +22,26 @@
 
 1. Giải nén và chép nội dung gói vào thư mục gốc của repo được Worker `baocaodonhang` theo dõi. Giữ `wrangler.jsonc` và `package.json` cùng cấp trong repo.
 2. Trong Workers Builds, dùng `npm run build` làm Build command và `npx wrangler deploy` làm Deploy command. Commit lên nhánh đang được theo dõi và kiểm tra đúng commit trong log của lượt build mới.
-3. Wrangler tra D1 tên `procurement-db` và R2 tên `procurement-files` để liên kết. Gói đã bỏ `database_id` mẫu, cho phép Wrangler tạo D1 khi tài nguyên chưa có và token có quyền. Cấu hình cũng giữ các biến runtime đã đặt trên Dashboard.
+3. Wrangler tra D1 tên `procurement-db`. Gói đã bỏ `database_id` mẫu, cho phép Wrangler tạo D1 khi tài nguyên chưa có và token có quyền. Cấu hình mặc định có binding `DB` và `ASSETS` để Worker triển khai được khi chưa kích hoạt R2. Cấu hình cũng giữ các biến runtime đã đặt trên Dashboard.
 4. Kiểm tra log deploy thành công và binding `DB` trỏ vào đúng D1. Với một D1 vừa được tạo, thực hiện phần khởi tạo bên dưới trước khi đăng nhập.
 
-Nếu token Workers Builds thiếu quyền D1 hoặc R2, tạo tài nguyên có đúng tên trong Cloudflare Dashboard. Sau đó, thêm UUID thật vào mục `d1_databases` và commit lại. Nếu muốn nối vào một D1 đang dùng với tên khác, đặt cả `database_name` và `database_id` theo tài nguyên đó. Giữ `binding` là `DB`, và đối chiếu lược đồ của D1 đang dùng trước khi chạy migration. Bucket `procurement-files` phục vụ tệp nội bộ qua binding `FILES`.
+Nếu token Workers Builds thiếu quyền tìm D1, tạo hoặc chọn D1 trong Cloudflare Dashboard, thêm UUID thật vào mục `d1_databases` và commit lại. Nếu muốn nối vào một D1 đang dùng với tên khác, đặt cả `database_name` và `database_id` theo tài nguyên đó. Giữ `binding` là `DB` và đối chiếu lược đồ của D1 đang dùng trước khi chạy migration.
 
 Xem tài liệu chính thức của Cloudflare. [Cloudflare Wrangler tự cấp tài nguyên](https://developers.cloudflare.com/changelog/post/2025-10-24-automatic-resource-provisioning/) và [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
+
+### Bật R2 khi cần kho tệp
+
+Đăng nhập, quản lý đơn hàng, cập nhật tiến độ và nhập/xuất Excel/PDF dùng D1 và tài nguyên tĩnh. Tệp đính kèm, tải ảnh logo và mục Tạo bản sao nghiệp vụ cần kho R2. Khi tính năng kho tệp chưa được bật, ứng dụng hiện thông báo yêu cầu cấu hình R2.
+
+Tạo bucket riêng tư `procurement-files` trong cùng tài khoản Cloudflare với Worker. Sau đó thêm trường sau ở cấp gốc của cấu hình và commit để triển khai lại.
+
+```jsonc
+"r2_buckets": [
+  { "binding": "FILES", "bucket_name": "procurement-files" }
+],
+```
+
+Nếu dùng lại các tệp đã tải trước đó, trỏ `FILES` đến đúng bucket chứa các tệp đó. [Hướng dẫn tạo bucket R2](https://developers.cloudflare.com/r2/buckets/create-buckets/).
 
 ### Khởi tạo D1 mới và Admin
 
@@ -88,7 +102,7 @@ Khi cấu hình Outlook, đặt biến runtime `APP_ORIGIN` thành URL chính th
 ## IV. Vận hành và khôi phục
 
 - Lịch sao lưu cần bao gồm D1, đối tượng R2 theo tiền tố `orders/`, `branding/` và `backups/`, cùng phiên bản ứng dụng và các secret được quản riêng. Sao lưu D1 có dữ liệu nhạy cảm, cần lưu kiểm soát quyền.
-- Cấu hình hệ thống → Tạo bản sao tạo JSON nén nghiệp vụ trong R2. Bản này chứa hồ sơ và metadata tệp, nên dùng cho lưu trữ/đối soát.
+- Khi đã bật R2, Cấu hình hệ thống → Tạo bản sao tạo JSON nén nghiệp vụ trong R2. Bản này chứa hồ sơ và metadata tệp, nên dùng cho lưu trữ/đối soát.
 - Xuất SQL D1 vào thư mục riêng. Lệnh dưới đây chạy trước khi thay đổi lược đồ hoặc phục hồi dự án.
 
   ```bash

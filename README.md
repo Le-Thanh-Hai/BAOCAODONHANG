@@ -1,6 +1,6 @@
 # Hệ thống quản lý đơn hàng mua sắm
 
-Ứng dụng tiếng Việt để theo dõi yêu cầu mua sắm, phần công việc, hợp đồng, giao hàng và báo cáo tuần của Nhà máy Hóa chất. Frontend React/TypeScript/Vite và CSS dùng chung. API Cloudflare Workers, dữ liệu D1, tệp riêng tư trên R2. Mã nguồn đi kèm cấu hình, migration, mẫu Excel và tài liệu.
+Ứng dụng tiếng Việt để theo dõi yêu cầu mua sắm, phần công việc, hợp đồng, giao hàng và báo cáo tuần của Nhà máy Hóa chất. Frontend React/TypeScript/Vite và CSS dùng chung. API Cloudflare Workers, dữ liệu D1, kho tệp riêng tư R2 tùy chọn. Mã nguồn đi kèm cấu hình, migration, mẫu Excel và tài liệu.
 
 ## Bắt đầu
 
@@ -18,7 +18,7 @@ Xem [hướng dẫn cài đặt và triển khai](docs/INSTALLATION_GUIDE_VI.md)
 
 Giải nén gói và đưa nội dung vào thư mục gốc của repo đang kết nối Worker `baocaodonhang`. Dùng `npm run build` làm Build command và `npx wrangler deploy` làm Deploy command. Kiểm tra lượt build của commit mới.
 
-Wrangler tra D1 theo tên `procurement-db` và R2 theo tên `procurement-files`. Cấu hình bỏ UUID mẫu gây lỗi 10181. Wrangler có thể tự tạo tài nguyên nếu tài khoản chưa có tài nguyên cùng tên và token triển khai có quyền tương ứng. Khi dùng D1 mới, áp dụng migration và khởi tạo Admin theo hướng dẫn cài đặt.
+Wrangler tra D1 theo tên `procurement-db`. Cấu hình triển khai mặc định dùng D1 và Static Assets để xử lý lỗi 10085 khi tài khoản chưa có bucket R2. Đính kèm hồ sơ, tải ảnh logo và sao lưu nghiệp vụ qua giao diện cần cấu hình R2. Xem cách bật kho tệp trong hướng dẫn cài đặt. Khi dùng D1 mới, áp dụng migration và khởi tạo Admin theo cùng hướng dẫn.
 
 ## Dữ liệu và mẫu nhập
 
