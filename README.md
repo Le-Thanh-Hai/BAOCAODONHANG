@@ -14,20 +14,20 @@ npm test
 
 Xem [hướng dẫn cài đặt và triển khai](docs/INSTALLATION_GUIDE_VI.md) để khởi tạo Admin `hien`, chạy tại máy hoặc triển khai lên workers.dev. Ở môi trường từ xa, script cấp mật khẩu khởi tạo mạnh riêng và yêu cầu đổi ở lần đăng nhập đầu.
 
-## Dữ liệu đầu kỳ 35
+## Cập nhật bản đang triển khai trên GitHub
 
-Trong [database/import](database/import):
+Giải nén gói và đưa nội dung vào thư mục gốc của repo đang kết nối Worker `baocaodonhang`. Dùng `npm run build` làm Build command và `npx wrangler deploy` làm Deploy command. Kiểm tra lượt build của commit mới.
 
-- `Danh_sach_doi_soat_thanh_vien_T35.xlsx` có 15 tên ứng viên đã loại tên trùng. Admin xác nhận 10 người được mở quyền. Có thể tạo hồ sơ khóa cho các chủ dữ liệu còn lại để giữ lịch sử.
-- `Du_lieu_Tuan_35_2026.xlsx` lưu 206 dòng PDF trong sheet nguồn, có 205 dòng sẵn sàng xem trước để nhập. Một dòng giai đoạn 11 nằm trong sheet Đối soát.
-- Có mẫu Excel nhập đơn hàng, nhập thành viên và báo cáo tuần.
+Wrangler tra D1 theo tên `procurement-db` và R2 theo tên `procurement-files`. Cấu hình bỏ UUID mẫu gây lỗi 10181. Wrangler có thể tự tạo tài nguyên nếu tài khoản chưa có tài nguyên cùng tên và token triển khai có quyền tương ứng. Khi dùng D1 mới, áp dụng migration và khởi tạo Admin theo hướng dẫn cài đặt.
+
+## Dữ liệu và mẫu nhập
+
+Mẫu Excel nhập đơn hàng, nhập thành viên và báo cáo tuần nằm trong [database/import](database/import). Dùng các workbook tuần 35 và tài liệu PDF đã nhận riêng để đối soát và nhập vào ứng dụng. Giữ các workbook có dữ liệu thực và PDF có ảnh chụp dữ liệu ở nơi lưu trữ của đơn vị.
 
 ## Tài liệu
 
 | Tệp | Nội dung |
 |---|---|
-| [USER_MANUAL_VI.pdf](docs/USER_MANUAL_VI.pdf) | Đăng nhập, đơn hàng, tiến độ, báo cáo, Outlook |
-| [ADMIN_MANUAL_VI.pdf](docs/ADMIN_MANUAL_VI.pdf) | Thành viên, dữ liệu gốc, phân quyền, nhật ký, sao lưu |
 | [INSTALLATION_GUIDE_VI.md](docs/INSTALLATION_GUIDE_VI.md) | Cài đặt tại máy, Workers, D1, R2, Microsoft Entra ID |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Phạm vi, lựa chọn thiết kế và điều kiện vận hành |
 | [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | Mô hình dữ liệu và toàn vẹn |

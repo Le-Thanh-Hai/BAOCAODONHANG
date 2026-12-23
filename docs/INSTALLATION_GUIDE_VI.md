@@ -14,64 +14,54 @@
 
 3. Mở `http://localhost:8787`. Đăng nhập Admin `hien` với mật khẩu tạm thời do script hiển thị, rồi đặt mật khẩu mới.
 4. Nếu thực hành đúng mật khẩu tạm thời đã yêu cầu, đặt biến `BOOTSTRAP_PASSWORD` bằng `123456` chỉ trong terminal thử nghiệm ngay trước khi chạy lần đầu `npm run bootstrap`. Xóa biến sau đó. Script từ xa áp dụng mật khẩu khởi tạo riêng tối thiểu 16 ký tự.
-5. `npm test` tạo kho D1/R2 cục bộ cách ly để kiểm thử. `TEST_BROWSER=1` là tuỳ chọn khi máy có Python Playwright và Chromium. Khi cần, đặt `CHROMIUM_PATH` đến tệp Chromium.
+5. `npm test` tạo kho D1/R2 cục bộ cách ly để kiểm thử. `TEST_BROWSER=1` là tuỳ chọn khi máy có Python Playwright và Chromium. Khi cần, đặt `CHROMIUM_PATH` đến tệp Chromium và chép hai workbook tuần 35 đã nhận riêng vào `database/import` trên máy thử nghiệm.
 
 ## II. Cloudflare Workers
 
-| Bước | Thao tác | Kết quả cần thấy |
-|---|---|---|
-| 1 | Tạo tài khoản Cloudflare và bật Workers Paid cho môi trường vận hành | Có quyền quản lý Workers, D1 và R2 |
-| 2 | Mở Workers & Pages và xác định subdomain workers.dev | Có URL dự kiến `https://procurement-management.<subdomain>.workers.dev` hoặc tên miền nội bộ đã xác định |
-| 3 | Cài thư viện và đăng nhập Wrangler bằng tài khoản triển khai | Wrangler xác nhận đúng tài khoản |
-| 4 | Tạo D1 mới và bucket R2 riêng tư | Có ID của D1, tên R2 |
-| 5 | Cập nhật cấu hình và áp dụng migration | D1 có lược đồ ứng dụng |
-| 6 | Khởi tạo Admin và cấu hình secret Worker | Tài khoản chỉ được tạo khi D1 chưa có Admin |
-| 7 | Build và triển khai | URL Worker trả về màn hình đăng nhập |
-| 8 | Đổi mật khẩu, duyệt danh sách và nhập Excel | Admin truy cập dashboard. User chỉ xem dữ liệu được giao |
+### Cập nhật mã nguồn trên GitHub
 
-### Tạo tài nguyên
+1. Giải nén và chép nội dung gói vào thư mục gốc của repo được Worker `baocaodonhang` theo dõi. Giữ `wrangler.jsonc` và `package.json` cùng cấp trong repo.
+2. Trong Workers Builds, dùng `npm run build` làm Build command và `npx wrangler deploy` làm Deploy command. Commit lên nhánh đang được theo dõi và kiểm tra đúng commit trong log của lượt build mới.
+3. Wrangler tra D1 tên `procurement-db` và R2 tên `procurement-files` để liên kết. Gói đã bỏ `database_id` mẫu, cho phép Wrangler tạo D1 khi tài nguyên chưa có và token có quyền. Cấu hình cũng giữ các biến runtime đã đặt trên Dashboard.
+4. Kiểm tra log deploy thành công và binding `DB` trỏ vào đúng D1. Với một D1 vừa được tạo, thực hiện phần khởi tạo bên dưới trước khi đăng nhập.
+
+Nếu token Workers Builds thiếu quyền D1 hoặc R2, tạo tài nguyên có đúng tên trong Cloudflare Dashboard. Sau đó, thêm UUID thật vào mục `d1_databases` và commit lại. Nếu muốn nối vào một D1 đang dùng với tên khác, đặt cả `database_name` và `database_id` theo tài nguyên đó. Giữ `binding` là `DB`, và đối chiếu lược đồ của D1 đang dùng trước khi chạy migration. Bucket `procurement-files` phục vụ tệp nội bộ qua binding `FILES`.
+
+Xem tài liệu chính thức của Cloudflare. [Cloudflare Wrangler tự cấp tài nguyên](https://developers.cloudflare.com/changelog/post/2025-10-24-automatic-resource-provisioning/) và [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
+
+### Khởi tạo D1 mới và Admin
+
+Mở terminal tại thư mục có cấu hình cùng phiên bản vừa upload. Chạy các lệnh sau sau khi D1 đã được tạo.
 
 ```bash
 npm ci
 npx wrangler login
 npx wrangler whoami
-npx wrangler d1 create procurement-db
-npx wrangler r2 bucket create procurement-files
+npx wrangler d1 list
+npm run db:remote
 ```
 
-Trong `wrangler.jsonc`, thay `database_id` mẫu bằng UUID Wrangler trả về. Dùng đúng tên D1, tên R2 và tên Worker đã chọn. Giữ R2 ở chế độ riêng tư và giao tiếp qua binding `FILES`. Đặt URL chính thức vào `vars.APP_ORIGIN` theo cú pháp bên dưới. Dùng đúng origin, không dấu gạch chéo cuối.
-
-```json
-"vars": {
-  "APP_ORIGIN": "https://procurement-management.SUBDOMAIN.workers.dev"
-}
-```
-
-### Khởi tạo và triển khai
-
-Tạo `AUTH_PEPPER` bằng trình quản lý mật khẩu hoặc chạy lệnh sinh secret tại máy. Lưu vào kho bí mật quản trị. Dùng chính xác cùng secret cho Worker và bootstrap.
+Đối chiếu tài khoản và tên D1 trước khi áp dụng migration. Nếu đã có `AUTH_PEPPER`, tiếp tục dùng giá trị đang lưu trong kho bí mật. Nếu mới cài, tạo giá trị ngẫu nhiên và lưu vào Worker bằng `npx wrangler secret put AUTH_PEPPER`. Lệnh dưới đây dùng để sinh giá trị tại máy khi cần.
 
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
-npm run db:remote
-npx wrangler secret put AUTH_PEPPER
 ```
 
-Nếu Wrangler yêu cầu tạo Worker khi ghi secret lần đầu, xác nhận tạo Worker mang đúng tên dự án. Sau đó thực hiện deploy mã nguồn. Linux/macOS/Git Bash cho phép nhập pepper mà không hiện trên màn hình.
+Dùng chính xác cùng giá trị `AUTH_PEPPER` để tạo Admin `hien`. Ví dụ trên PowerShell 7:
 
-```bash
-read -rs -p "AUTH_PEPPER: " AUTH_PEPPER
-export AUTH_PEPPER
+```powershell
+$env:AUTH_PEPPER = Read-Host -MaskInput 'AUTH_PEPPER'
 npm run bootstrap -- --remote
-unset AUTH_PEPPER
-npm run deploy
+Remove-Item Env:AUTH_PEPPER
 ```
 
-Trên PowerShell 7, có thể nhập bằng `$env:AUTH_PEPPER = Read-Host -MaskInput 'AUTH_PEPPER'`, chạy `npm run bootstrap -- --remote`, rồi dùng `Remove-Item Env:AUTH_PEPPER`. Script sẽ hiển thị mật khẩu tạm thời riêng nếu không có biến `BOOTSTRAP_PASSWORD` do quản trị viên cấp. Đăng nhập vào URL chính thức, đổi mật khẩu và kiểm tra Dashboard. Chỉ sử dụng `--remote` sau khi đã xác minh tài khoản Cloudflare và UUID D1.
+Trên Git Bash, dùng `read -rs -p "AUTH_PEPPER: " AUTH_PEPPER`, `export AUTH_PEPPER`, chạy `npm run bootstrap -- --remote` rồi `unset AUTH_PEPPER`. Script hiển thị mật khẩu tạm lúc tạo Admin đầu tiên. Đăng nhập vào URL của Worker và đổi mật khẩu ở lần đầu.
+
+Khi cấu hình Outlook, đặt biến runtime `APP_ORIGIN` thành URL chính thức của website, ví dụ `https://baocaodonhang.<subdomain>.workers.dev`, bỏ dấu gạch chéo cuối. Nếu đã đặt biến này cho một URL khác, cập nhật theo URL đang truy cập.
 
 ### Nhập dữ liệu thật
 
-1. Vào Quản lý thành viên hoặc mở tệp danh sách đối soát trong `database/import`. Chọn 10 người được duyệt, đặt `Hoạt động = 1`. Nếu cần giữ tên các chủ hồ sơ lịch sử, giữ các bản ghi còn lại ở trạng thái khóa.
+1. Vào Quản lý thành viên hoặc mở tệp danh sách đối soát đã nhận riêng. Chọn 10 người được duyệt, đặt `Hoạt động = 1`. Nếu cần giữ tên các chủ hồ sơ lịch sử, giữ các bản ghi còn lại ở trạng thái khóa.
 2. Nếu một tên ứng viên chính là Admin, cập nhật hồ sơ Admin cho khớp tên PDF và bỏ dòng ứng viên đó trước khi import.
 3. Nhập bảng thành viên trước. Sao chép mật khẩu tạm của đúng người, chuyển riêng cho người đó. Tài khoản khóa vẫn dùng làm tham chiếu chủ dữ liệu lịch sử đã mã nguồn.
 4. Mở workbook Tuần 35, kiểm tra sheet Đối soát. Nhập sheet đầu ở chế độ thêm mới, bỏ qua dòng trùng. Kiểm tra kết quả trên Báo cáo tuần 35 năm 2026. Mở đơn bất kỳ để đối chiếu giai đoạn, báo cáo và hợp đồng.

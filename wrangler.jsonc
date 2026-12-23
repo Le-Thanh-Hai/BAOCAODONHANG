@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "procurement-management",
+  "name": "baocaodonhang",
   "main": "backend/index.ts",
   "compatibility_date": "2025-12-15",
   "compatibility_flags": ["nodejs_compat"],
@@ -13,10 +13,10 @@
   "d1_databases": [{
     "binding": "DB",
     "database_name": "procurement-db",
-    "database_id": "00000000-0000-0000-0000-000000000001",
     "migrations_dir": "migrations"
   }],
   "r2_buckets": [{"binding": "FILES", "bucket_name": "procurement-files"}],
+  "keep_vars": true,
   "vars": {},
   "observability": {"enabled": true, "logs": {"invocation_logs": false}}
 }

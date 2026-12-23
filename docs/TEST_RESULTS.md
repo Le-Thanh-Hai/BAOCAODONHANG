@@ -23,3 +23,10 @@ Môi trường kiểm thử 23/12/2026: Node.js 24.24, Wrangler 4.177, D1/R2 c�
 - Microsoft Entra ID cần tenant, quyền ứng dụng và hộp thư thử nghiệm. Luồng OAuth/gửi Graph trực tiếp đang chờ cấu hình và xác nhận thực tế.
 - Admin cần duyệt 10 người được mở tài khoản từ 15 tên. Dòng giai đoạn ngoài quy trình và các ô hợp đồng gộp cần xác minh nghiệp vụ.
 - Diễn tập khôi phục đồng bộ D1/R2 tại môi trường triển khai.
+
+## Bản sửa Cloudflare 10181
+
+- `npm run check` và build Vite chạy thành công. Bộ kiểm thử cục bộ đạt 7/7 nhóm API và xác minh dữ liệu D1 qua khởi động lại Worker.
+- Wrangler 4.177 đóng gói thành công với `deploy --dry-run`.
+- Chạy Wrangler ở chế độ CI với API Cloudflare mô phỏng trên máy. Khi D1/R2 đã có, Wrangler tìm theo tên và dùng đúng tài nguyên. Khi chưa có, Wrangler yêu cầu tạo tài nguyên rồi gửi cấu hình binding `DB` và `FILES` vào phiên bản Worker `baocaodonhang`.
+- Deploy thật phụ thuộc vào tài khoản Cloudflare, quyền token và tài nguyên đang dùng. Khi tạo D1 mới, áp dụng migration và khởi tạo Admin theo hướng dẫn triển khai.
