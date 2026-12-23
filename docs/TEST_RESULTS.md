@@ -1,0 +1,25 @@
+# Kết quả kiểm thử
+
+Môi trường kiểm thử 23/12/2026: Node.js 24.24, Wrangler 4.177, D1/R2 cục bộ cách ly, Chromium headless. Gói được kiểm tra kiểu TypeScript, build Vite, chạy Worker qua Wrangler và đóng gói bằng Wrangler deploy dry-run.
+
+| Kiểm thử thực tế | Kết quả |
+|---|---|
+| 1. Đăng nhập, buộc đổi mật khẩu tạm, thu hồi cookie cũ, Origin sai, bảo vệ Admin cuối | Đạt |
+| 2. Thành viên riêng, kiểm tra quyền API, tạo/sửa đơn, tìm kiếm và xử lý revision cũ | Đạt |
+| 3. Chuyển giai đoạn có xác nhận, lưu nhiều bản báo cáo cùng tuần, so sánh và tải PDF | Đạt |
+| 4. Nhà cung cấp, một hợp đồng có hai đợt giao, lọc, cảnh báo quá hạn và giá trị ký | Đạt |
+| 5. R2 kiểm tra chữ ký tệp, liên kết báo cáo tuần, tải đúng quyền và xóa mềm | Đạt |
+| 6. Tải mẫu Excel, kiểm tra freeze/filter, báo lỗi và dòng trùng, nhập theo bước, xuất đúng phạm vi | Đạt |
+| 7. Outlook chưa cấu hình, Audit Log, bản sao R2, xóa mềm và lưu báo cáo tuần | Đạt |
+| Dừng rồi chạy lại Worker cùng D1. Đăng nhập và tải báo cáo tuần | Đạt |
+| Chromium đăng nhập, nhập 15 hồ sơ khóa và 205 dòng từ workbook tuần 35 | Đạt |
+| Chromium mở báo cáo tuần, tải Excel, kiểm tra sidebar trên màn hình 390 px | Đạt |
+| Kiểm tra trích chữ tiếng Việt từ PDF A3 xuất ra | Đạt |
+| Wrangler deploy --dry-run | Đạt, nén Worker khoảng 701 KiB |
+
+## Hạng mục nghiệm thu môi trường thật
+
+- Cloudflare đích cần tạo D1/R2, cấu hình APP_ORIGIN và secret, triển khai Worker và đo thời gian phục vụ bằng dữ liệu vận hành. Dry-run xác nhận khâu đóng gói.
+- Microsoft Entra ID cần tenant, quyền ứng dụng và hộp thư thử nghiệm. Luồng OAuth/gửi Graph trực tiếp đang chờ cấu hình và xác nhận thực tế.
+- Admin cần duyệt 10 người được mở tài khoản từ 15 tên. Dòng giai đoạn ngoài quy trình và các ô hợp đồng gộp cần xác minh nghiệp vụ.
+- Diễn tập khôi phục đồng bộ D1/R2 tại môi trường triển khai.
