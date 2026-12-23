@@ -1,9 +1,11 @@
 # Tài liệu API
 
-Base path `/api`. Trừ đăng nhập, các API nghiệp vụ yêu cầu cookie phiên đang hiệu lực và mật khẩu đã đổi. Yêu cầu ghi kèm `Origin` cùng trang. JSON dùng UTF-8. Lỗi có dạng `{"error":"Thông báo tiếng Việt"}`.
+Base path `/api`. Các API nghiệp vụ yêu cầu cookie phiên đang hiệu lực và mật khẩu đã đổi. Yêu cầu ghi kèm `Origin` cùng trang. JSON dùng UTF-8. Lỗi có dạng `{"error":"Thông báo tiếng Việt"}`.
 
 | Phương thức | Đường dẫn | Chức năng |
 |---|---|---|
+| GET | /auth/setup | Kiểm tra D1 có thể khởi tạo tài khoản lần đầu hay không |
+| POST | /auth/setup | Nhận `code` từ bộ kích hoạt. Tạo tài khoản một lần trên D1 chưa có người dùng |
 | POST | /auth/login | username, password. Trả cookie phiên |
 | GET | /auth/me | Hồ sơ phiên hiện tại |
 | POST | /auth/password | current, password. Đổi mật khẩu và thu hồi phiên cũ |

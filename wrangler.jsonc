@@ -15,6 +15,10 @@
     "database_name": "procurement-db",
     "migrations_dir": "migrations"
   }],
+  "durable_objects": {
+    "bindings": [{"name": "AUTH_VAULT", "class_name": "CredentialVault"}]
+  },
+  "migrations": [{"tag": "auth-vault-v1", "new_sqlite_classes": ["CredentialVault"]}],
   "keep_vars": true,
   "vars": {},
   "observability": {"enabled": true, "logs": {"invocation_logs": false}}

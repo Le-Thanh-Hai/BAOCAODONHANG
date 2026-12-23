@@ -1,0 +1,75 @@
+[
+  {
+    "name": "0001_initial.sql",
+    "statements": [
+      "CREATE TABLE roles (id TEXT PRIMARY KEY CHECK(id IN ('ADMIN','USER')), label TEXT NOT NULL);",
+      "INSERT INTO roles VALUES ('ADMIN','Quản trị'),('USER','Nhân viên');",
+      "CREATE TABLE departments (\n  id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE, active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  created_by TEXT REFERENCES users(id), updated_by TEXT REFERENCES users(id)\n);",
+      "CREATE TABLE users (\n  id TEXT PRIMARY KEY, username TEXT NOT NULL COLLATE NOCASE UNIQUE, name TEXT NOT NULL,\n  email TEXT, department_id TEXT REFERENCES departments(id), job_title TEXT, phone TEXT,\n  role TEXT NOT NULL REFERENCES roles(id), active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),\n  can_email INTEGER NOT NULL DEFAULT 0 CHECK(can_email IN (0,1)),\n  password_hash TEXT NOT NULL, must_change INTEGER NOT NULL DEFAULT 1 CHECK(must_change IN (0,1)),\n  last_login_at TEXT, deleted_at TEXT,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  created_by TEXT REFERENCES users(id), updated_by TEXT REFERENCES users(id)\n);",
+      "CREATE INDEX users_active_role ON users(role,active,deleted_at);",
+      "CREATE TRIGGER users_keep_one_admin BEFORE UPDATE OF role,active,deleted_at ON users\nWHEN OLD.role='ADMIN' AND OLD.active=1 AND OLD.deleted_at IS NULL\n AND (NEW.role!='ADMIN' OR NEW.active!=1 OR NEW.deleted_at IS NOT NULL)\n AND NOT EXISTS (SELECT 1 FROM users WHERE role='ADMIN' AND active=1 AND deleted_at IS NULL AND id!=OLD.id)\nBEGIN SELECT RAISE(ABORT,'last_admin'); END;",
+      "CREATE TABLE user_sessions (\n  token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id),\n  expires_at INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n);",
+      "CREATE INDEX sessions_user ON user_sessions(user_id);",
+      "CREATE INDEX sessions_expiry ON user_sessions(expires_at);",
+      "CREATE TABLE login_limits (key TEXT PRIMARY KEY, until_ms INTEGER NOT NULL, attempts INTEGER NOT NULL);",
+      "CREATE TABLE procurement_stages (\n  id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, color TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  updated_by TEXT REFERENCES users(id)\n);",
+      "INSERT INTO procurement_stages(id,name,color) VALUES\n(1,'Chưa LCNCC','#1982d6'),(2,'KH LCNCC','#52a5df'),(3,'Chấm thầu, LCNCC','#d88a16'),\n(4,'Đã LCNCC','#2ba575'),(5,'Thực hiện HĐ','#7962d8'),(6,'Thanh/Quyết toán và thanh lý HĐ','#168c91'),\n(7,'Hủy thực hiện','#d94e62'),(10,'Đơn vị khác triển khai','#617792');",
+      "CREATE TABLE catalog_entries (\n  id TEXT PRIMARY KEY, category TEXT NOT NULL, code TEXT NOT NULL COLLATE NOCASE, name TEXT NOT NULL,\n  active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  created_by TEXT REFERENCES users(id), updated_by TEXT REFERENCES users(id),\n  UNIQUE(category,code)\n);",
+      "INSERT INTO catalog_entries(id,category,code,name) VALUES\n('type-kh','plan','KH','Kế hoạch'),('type-ps','plan','PS','Phát sinh'),\n('delivery-pending','delivery','PENDING','Chưa giao'),('delivery-partial','delivery','PARTIAL','Giao một phần'),\n('delivery-done','delivery','DELIVERED','Đã giao'),('payment-pending','payment','PENDING','Chưa thanh toán'),\n('payment-partial','payment','PARTIAL','Thanh toán một phần'),('payment-paid','payment','PAID','Đã thanh toán');",
+      "CREATE TABLE suppliers (\n  id TEXT PRIMARY KEY, code TEXT NOT NULL COLLATE NOCASE UNIQUE, name TEXT NOT NULL, country TEXT, contact TEXT,\n  email TEXT, phone TEXT, address TEXT, service_group TEXT, note TEXT,\n  active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  created_by TEXT REFERENCES users(id), updated_by TEXT REFERENCES users(id)\n);",
+      "CREATE TABLE order_headers (\n  id TEXT PRIMARY KEY, business_key TEXT NOT NULL UNIQUE, request_no TEXT, order_no TEXT, title TEXT NOT NULL,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  created_by TEXT NOT NULL REFERENCES users(id), updated_by TEXT NOT NULL REFERENCES users(id)\n);",
+      "CREATE TABLE order_parts (\n  id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES order_headers(id), part_key TEXT NOT NULL,\n  tech_code TEXT, request_no TEXT, order_no TEXT, part_no TEXT, part_name TEXT, title TEXT NOT NULL,\n  owner_id TEXT NOT NULL REFERENCES users(id), plan_type TEXT REFERENCES catalog_entries(id),\n  stage_id INTEGER NOT NULL REFERENCES procurement_stages(id), order_type_id TEXT REFERENCES catalog_entries(id),\n  material_type_id TEXT REFERENCES catalog_entries(id), note TEXT,\n  source_ref TEXT UNIQUE, revision INTEGER NOT NULL DEFAULT 1, deleted_at TEXT,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  created_by TEXT NOT NULL REFERENCES users(id), updated_by TEXT NOT NULL REFERENCES users(id),\n  UNIQUE(order_id,part_key)\n);",
+      "CREATE INDEX order_parts_owner ON order_parts(owner_id,deleted_at,updated_at);",
+      "CREATE INDEX order_parts_stage ON order_parts(stage_id,deleted_at);",
+      "CREATE INDEX order_parts_orders ON order_parts(order_no,request_no);",
+      "CREATE INDEX order_parts_tech ON order_parts(tech_code);",
+      "CREATE TABLE stage_history (\n  id TEXT PRIMARY KEY, part_id TEXT NOT NULL REFERENCES order_parts(id),\n  stage_id INTEGER NOT NULL REFERENCES procurement_stages(id), start_on TEXT, finish_on TEXT,\n  description TEXT, note TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, created_by TEXT NOT NULL REFERENCES users(id)\n);",
+      "CREATE INDEX stage_history_part ON stage_history(part_id,created_at);",
+      "CREATE TABLE weekly_reports (\n  id TEXT PRIMARY KEY, year INTEGER NOT NULL CHECK(year BETWEEN 2000 AND 2100), week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 53),\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, created_by TEXT NOT NULL REFERENCES users(id),\n  UNIQUE(year,week)\n);",
+      "CREATE TABLE weekly_report_items (\n  id TEXT PRIMARY KEY, report_id TEXT NOT NULL REFERENCES weekly_reports(id), part_id TEXT NOT NULL REFERENCES order_parts(id),\n  revision INTEGER NOT NULL, stage_id INTEGER NOT NULL REFERENCES procurement_stages(id),\n  snapshot TEXT NOT NULL, progress TEXT NOT NULL, obstacles TEXT, delay_reason TEXT, action_plan TEXT, expected_on TEXT,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, created_by TEXT NOT NULL REFERENCES users(id),\n  UNIQUE(report_id,part_id,revision)\n);",
+      "CREATE INDEX weekly_part ON weekly_report_items(part_id,report_id,revision DESC);",
+      "CREATE TABLE contracts (\n  id TEXT PRIMARY KEY, part_id TEXT NOT NULL REFERENCES order_parts(id), number TEXT NOT NULL COLLATE NOCASE,\n  signed_on TEXT, supplier_id TEXT REFERENCES suppliers(id), value_vnd INTEGER CHECK(value_vnd >= 0),\n  delivery_terms TEXT, expected_on TEXT, delivered_on TEXT,\n  acceptance TEXT NOT NULL DEFAULT 'PENDING' CHECK(acceptance IN ('PENDING','ACCEPTED')),\n  payment TEXT NOT NULL DEFAULT 'PENDING' CHECK(payment IN ('PENDING','PARTIAL','PAID')), note TEXT,\n  revision INTEGER NOT NULL DEFAULT 1, deleted_at TEXT,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  created_by TEXT NOT NULL REFERENCES users(id), updated_by TEXT NOT NULL REFERENCES users(id),\n  UNIQUE(part_id,number)\n);",
+      "CREATE INDEX contracts_dates ON contracts(signed_on,expected_on,deleted_at);",
+      "CREATE TABLE deliveries (\n  id TEXT PRIMARY KEY, contract_id TEXT NOT NULL REFERENCES contracts(id), installment INTEGER NOT NULL CHECK(installment>0),\n  expected_on TEXT, delivered_on TEXT, note TEXT, revision INTEGER NOT NULL DEFAULT 1, deleted_at TEXT,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  created_by TEXT NOT NULL REFERENCES users(id), updated_by TEXT NOT NULL REFERENCES users(id),\n  UNIQUE(contract_id,installment)\n);",
+      "CREATE INDEX deliveries_dates ON deliveries(expected_on,delivered_on,deleted_at);",
+      "CREATE TABLE attachments (\n  id TEXT PRIMARY KEY, part_id TEXT NOT NULL REFERENCES order_parts(id),\n  weekly_item_id TEXT REFERENCES weekly_report_items(id), stage_item_id TEXT REFERENCES stage_history(id),\n  object_key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, mime TEXT NOT NULL, bytes INTEGER NOT NULL CHECK(bytes>0),\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, created_by TEXT NOT NULL REFERENCES users(id), deleted_at TEXT,\n  CHECK(weekly_item_id IS NULL OR stage_item_id IS NULL)\n);",
+      "CREATE INDEX attachments_part ON attachments(part_id,deleted_at);",
+      "CREATE TABLE audit_logs (\n  id TEXT PRIMARY KEY, actor_id TEXT REFERENCES users(id), event TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT,\n  before_json TEXT, after_json TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n);",
+      "CREATE INDEX audit_by_entity ON audit_logs(entity,entity_id,created_at);",
+      "CREATE INDEX audit_by_date ON audit_logs(created_at);",
+      "CREATE TABLE email_logs (\n  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), recipients_json TEXT NOT NULL,\n  subject TEXT NOT NULL, outcome TEXT NOT NULL, graph_request_id TEXT,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n);",
+      "CREATE INDEX email_user ON email_logs(user_id,created_at);",
+      "CREATE TABLE outlook_connections (\n  user_id TEXT PRIMARY KEY REFERENCES users(id), mailbox TEXT NOT NULL, encrypted_tokens TEXT NOT NULL,\n  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n);",
+      "CREATE TABLE oauth_states (\n  state_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), session_hash TEXT NOT NULL REFERENCES user_sessions(token_hash) ON DELETE CASCADE,\n  verifier TEXT NOT NULL, expires_at INTEGER NOT NULL\n);",
+      "CREATE TABLE system_settings (\n  key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  updated_by TEXT REFERENCES users(id)\n);",
+      "INSERT INTO system_settings(key,value) VALUES\n('name','Hệ thống quản lý đơn hàng mua sắm'),('organization','Nhà máy Hóa chất'),('logo',''),\n('report_year',''),('report_week',''),('warn_days','7');",
+      "CREATE TABLE import_jobs (\n  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), kind TEXT NOT NULL,\n  mode TEXT NOT NULL, rows_json TEXT NOT NULL, expires_at INTEGER NOT NULL, committed_at TEXT\n);"
+    ]
+  },
+  {
+    "name": "0002_write_guards.sql",
+    "statements": [
+      "CREATE TABLE write_guards (id TEXT PRIMARY KEY, ok INTEGER NOT NULL CHECK(ok=1));",
+      "CREATE INDEX import_expiry ON import_jobs(expires_at);",
+      "CREATE INDEX oauth_expiry ON oauth_states(expires_at);"
+    ]
+  },
+  {
+    "name": "0003_import_progress.sql",
+    "statements": [
+      "ALTER TABLE import_jobs ADD COLUMN cursor INTEGER NOT NULL DEFAULT 0;"
+    ]
+  },
+  {
+    "name": "0004_backups.sql",
+    "statements": [
+      "CREATE TABLE backup_records (\n  id TEXT PRIMARY KEY, object_key TEXT NOT NULL UNIQUE, bytes INTEGER NOT NULL,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, created_by TEXT NOT NULL REFERENCES users(id)\n);"
+    ]
+  },
+  {
+    "name": "0005_system_logo.sql",
+    "statements": [
+      "INSERT INTO system_settings(key,value) VALUES ('logo_image','');"
+    ]
+  }
+]

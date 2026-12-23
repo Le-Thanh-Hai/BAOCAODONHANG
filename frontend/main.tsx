@@ -50,6 +50,15 @@ function Password({done,mandatory=false}:{done:()=>Promise<void>;mandatory?:bool
 }
 function Login({actor,done,logout}:{actor:Person|null;done:()=>Promise<void>;logout:()=>Promise<void>}) {
   const [name,setName]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+  const [code,setCode]=useState(''),[activated,setActivated]=useState(false)
+  const setup=useLoad<{needs_setup:boolean;blocked:boolean}>(actor?'':'/auth/setup')
+  const activate=async(e:FormEvent)=>{
+    e.preventDefault();setError('');setBusy(true)
+    try {
+      await send('/auth/setup',{code:code.trim()})
+      setCode('');setName('hien');setActivated(true)
+    } catch(e){setError(err(e))} finally {setBusy(false)}
+  }
   const submit=async(e:FormEvent)=>{
     e.preventDefault();setError('');setBusy(true)
     try {await send('/auth/login',{username:name,password});setPassword('');await done()}
@@ -61,7 +70,16 @@ function Login({actor,done,logout}:{actor:Person|null;done:()=>Promise<void>;log
       <div className="auth-card"><span className="auth-mark"><KeyRound size={23}/></span>
       {actor?.must_change?<><h2>Đổi mật khẩu lần đầu</h2><p>Tài khoản <strong>{actor.username}</strong> cần đặt mật khẩu mới trước khi truy cập.</p><Password done={done} mandatory/>
         <button className="btn subtle" onClick={()=>void logout()}>Đăng xuất</button></>:
-        <><h2>Đăng nhập</h2><p>Sử dụng tài khoản được cấp để vào hệ thống.</p><form className="auth-form" onSubmit={submit}>
+        setup.loading&&!setup.data?<p>Đang kiểm tra trạng thái khởi tạo…</p>:
+        setup.data?.needs_setup&&!activated?<><h2>Kích hoạt lần đầu</h2><p>Mở file danh mục tài khoản và lấy mã ở ô C5.</p>
+          <form className="auth-form" onSubmit={activate}>
+            <ErrorLine text={error}/>
+            <label>Mã kích hoạt<input type="password" autoComplete="off" value={code} required onChange={e=>setCode(e.target.value)}/></label>
+            <button className="btn primary" disabled={busy}>{busy?'Đang khởi tạo…':'Kích hoạt'} <ArrowRight size={17}/></button>
+          </form></>:
+        <><h2>Đăng nhập</h2><p>{activated?'Đã tạo 11 tài khoản. Đăng nhập bằng mật khẩu tạm trong file Excel.':'Sử dụng tài khoản được cấp để vào hệ thống.'}</p>
+          <ErrorLine text={setup.data?.blocked?'D1 có lược đồ cần đối soát trước khi khởi tạo.':setup.error}/>
+          <form className="auth-form" onSubmit={submit}>
           <ErrorLine text={error}/><label>Tên đăng nhập<input autoComplete="username" value={name} required onChange={e=>setName(e.target.value)}/></label>
           <label>Mật khẩu<input type="password" autoComplete="current-password" value={password} required onChange={e=>setPassword(e.target.value)}/></label>
           <button className="btn primary" disabled={busy}>{busy?'Đang xác thực…':'Đăng nhập'} <ArrowRight size={17}/></button>

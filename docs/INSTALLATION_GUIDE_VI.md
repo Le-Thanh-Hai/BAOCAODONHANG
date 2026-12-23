@@ -2,19 +2,9 @@
 
 ## I. Chạy tại máy
 
-1. Cài Node.js 22.13 trở lên, mở Terminal tại thư mục chứa `package.json` và chạy `npm ci`.
-2. Tạo tệp `.dev.vars`. Lệnh Bash và PowerShell giống nhau cho bước sinh secret bên dưới.
-
-   ```bash
-   node -e "require('node:fs').writeFileSync('.dev.vars','AUTH_PEPPER='+require('node:crypto').randomBytes(48).toString('base64url')+'\nAPP_ORIGIN=http://localhost:8787\n',{flag:'wx',mode:0o600})"
-   npm run db:local
-   npm run bootstrap
-   npm run dev
-   ```
-
-3. Mở `http://localhost:8787`. Đăng nhập Admin `hien` với mật khẩu tạm thời do script hiển thị, rồi đặt mật khẩu mới.
-4. Nếu thực hành đúng mật khẩu tạm thời đã yêu cầu, đặt biến `BOOTSTRAP_PASSWORD` bằng `123456` chỉ trong terminal thử nghiệm ngay trước khi chạy lần đầu `npm run bootstrap`. Xóa biến sau đó. Script từ xa áp dụng mật khẩu khởi tạo riêng tối thiểu 16 ký tự.
-5. `npm test` tạo D1 cục bộ cách ly để kiểm thử. Sau khi thêm binding R2 theo hướng dẫn bên dưới, đặt biến `TEST_R2=1` để kiểm thử thêm các thao tác trên R2 cục bộ. `TEST_BROWSER=1` là tuỳ chọn khi máy có Python Playwright và Chromium. Khi cần, đặt `CHROMIUM_PATH` đến tệp Chromium và chép hai workbook tuần 35 đã nhận riêng vào `database/import` trên máy thử nghiệm.
+1. Cài Node.js 22.13 trở lên. Mở terminal tại thư mục có `package.json`, chạy `npm ci`, rồi chạy `npm run dev`.
+2. Mở `http://localhost:8787` và làm theo mục **Kích hoạt lần đầu trên website** với dữ liệu D1 cục bộ.
+3. `npm test` kiểm tra tương thích xác thực của bản cũ bằng secret riêng cho môi trường kiểm thử. `TEST_R2=1` áp dụng sau khi đã thêm cấu hình R2 cục bộ. `TEST_BROWSER=1` là tùy chọn khi máy có Playwright, Chromium và hai workbook tuần 35.
 
 ## II. Cloudflare Workers
 
@@ -22,8 +12,8 @@
 
 1. Giải nén và chép nội dung gói vào thư mục gốc của repo được Worker `baocaodonhang` theo dõi. Giữ `wrangler.jsonc` và `package.json` cùng cấp trong repo.
 2. Trong Workers Builds, dùng `npm run build` làm Build command và `npx wrangler deploy` làm Deploy command. Commit lên nhánh đang được theo dõi và kiểm tra đúng commit trong log của lượt build mới.
-3. Wrangler tra D1 tên `procurement-db`. Gói đã bỏ `database_id` mẫu, cho phép Wrangler tạo D1 khi tài nguyên chưa có và token có quyền. Cấu hình mặc định có binding `DB` và `ASSETS` để Worker triển khai được khi chưa kích hoạt R2. Cấu hình cũng giữ các biến runtime đã đặt trên Dashboard.
-4. Kiểm tra log deploy thành công và binding `DB` trỏ vào đúng D1. Với một D1 vừa được tạo, thực hiện phần khởi tạo bên dưới trước khi đăng nhập.
+3. Wrangler tra D1 tên `procurement-db`. Gói đã bỏ `database_id` mẫu, cho phép Wrangler tạo D1 khi tài nguyên chưa có và token có quyền. Cấu hình mặc định khai báo `DB`, `ASSETS` và Durable Object `AUTH_VAULT` dùng SQLite. Wrangler tạo namespace xác thực khi triển khai bản mới. R2 vẫn là tùy chọn. Cấu hình cũng giữ các biến runtime đã đặt trên Dashboard.
+4. Kiểm tra log deploy thành công và binding `DB` trỏ vào đúng D1. Với D1 chưa có tài khoản, thực hiện phần kích hoạt bên dưới trước khi đăng nhập.
 
 Nếu token Workers Builds thiếu quyền tìm D1, tạo hoặc chọn D1 trong Cloudflare Dashboard, thêm UUID thật vào mục `d1_databases` và commit lại. Nếu muốn nối vào một D1 đang dùng với tên khác, đặt cả `database_name` và `database_id` theo tài nguyên đó. Giữ `binding` là `DB` và đối chiếu lược đồ của D1 đang dùng trước khi chạy migration.
 
@@ -43,33 +33,15 @@ Tạo bucket riêng tư `procurement-files` trong cùng tài khoản Cloudflare 
 
 Nếu dùng lại các tệp đã tải trước đó, trỏ `FILES` đến đúng bucket chứa các tệp đó. [Hướng dẫn tạo bucket R2](https://developers.cloudflare.com/r2/buckets/create-buckets/).
 
-### Khởi tạo D1 mới và Admin
+### Kích hoạt lần đầu trên website
 
-Mở terminal tại thư mục có cấu hình cùng phiên bản vừa upload. Chạy các lệnh sau sau khi D1 đã được tạo.
+1. Sau khi deploy thành công, mở địa chỉ chính thức của Worker `baocaodonhang`.
+2. Mở file Excel danh mục tài khoản đã nhận riêng. Sao chép mã trong ô `C5` vào màn hình **Kích hoạt lần đầu**, rồi bấm **Kích hoạt**.
+3. Website áp dụng các migration D1 cần cho bản này và tạo 1 Admin `hien` cùng 10 tài khoản `user01` đến `user10`. Bước kích hoạt dành cho D1 trống hoặc D1 đã chạy đủ migration của bản này và chưa có tài khoản.
+4. Đăng nhập bằng `hien` và mật khẩu tạm của dòng Admin. Đổi mật khẩu lần đầu theo yêu cầu. Đổi tên hiển thị của các User theo người được duyệt và cấp riêng mật khẩu tạm của từng người.
+5. Giữ file Excel trong phạm vi quản trị. Gói GitHub chỉ chứa dữ liệu khởi tạo đã mã hóa. Việc nhập mã, lưu khóa xác thực và tạo tài khoản diễn ra trên website.
 
-```bash
-npm ci
-npx wrangler login
-npx wrangler whoami
-npx wrangler d1 list
-npm run db:remote
-```
-
-Đối chiếu tài khoản và tên D1 trước khi áp dụng migration. Nếu đã có `AUTH_PEPPER`, tiếp tục dùng giá trị đang lưu trong kho bí mật. Nếu mới cài, tạo giá trị ngẫu nhiên và lưu vào Worker bằng `npx wrangler secret put AUTH_PEPPER`. Lệnh dưới đây dùng để sinh giá trị tại máy khi cần.
-
-```bash
-node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
-```
-
-Dùng chính xác cùng giá trị `AUTH_PEPPER` để tạo Admin `hien`. Ví dụ trên PowerShell 7:
-
-```powershell
-$env:AUTH_PEPPER = Read-Host -MaskInput 'AUTH_PEPPER'
-npm run bootstrap -- --remote
-Remove-Item Env:AUTH_PEPPER
-```
-
-Trên Git Bash, dùng `read -rs -p "AUTH_PEPPER: " AUTH_PEPPER`, `export AUTH_PEPPER`, chạy `npm run bootstrap -- --remote` rồi `unset AUTH_PEPPER`. Script hiển thị mật khẩu tạm lúc tạo Admin đầu tiên. Đăng nhập vào URL của Worker và đổi mật khẩu ở lần đầu.
+Các tài khoản đã tồn tại giữ quy trình đăng nhập hiện tại. Tài khoản được tạo bằng bản cũ dùng đúng giá trị `AUTH_PEPPER` đã cấu hình khi khởi tạo chúng. Các tài khoản được kích hoạt từ bản mới dùng khóa do `AUTH_VAULT` lưu. Duy trì cùng namespace `AUTH_VAULT` khi nâng cấp Worker hoặc phục hồi D1 chứa tài khoản mới.
 
 Khi cấu hình Outlook, đặt biến runtime `APP_ORIGIN` thành URL chính thức của website, ví dụ `https://baocaodonhang.<subdomain>.workers.dev`, bỏ dấu gạch chéo cuối. Nếu đã đặt biến này cho một URL khác, cập nhật theo URL đang truy cập.
 
@@ -101,7 +73,7 @@ Khi cấu hình Outlook, đặt biến runtime `APP_ORIGIN` thành URL chính th
 
 ## IV. Vận hành và khôi phục
 
-- Lịch sao lưu cần bao gồm D1, đối tượng R2 theo tiền tố `orders/`, `branding/` và `backups/`, cùng phiên bản ứng dụng và các secret được quản riêng. Sao lưu D1 có dữ liệu nhạy cảm, cần lưu kiểm soát quyền.
+- Lịch sao lưu cần bao gồm D1, đối tượng R2 theo tiền tố `orders/`, `branding/` và `backups/`, cùng phiên bản ứng dụng, namespace `AUTH_VAULT` đang dùng và các secret được quản riêng. Sao lưu D1 có dữ liệu nhạy cảm, cần lưu kiểm soát quyền.
 - Khi đã bật R2, Cấu hình hệ thống → Tạo bản sao tạo JSON nén nghiệp vụ trong R2. Bản này chứa hồ sơ và metadata tệp, nên dùng cho lưu trữ/đối soát.
 - Xuất SQL D1 vào thư mục riêng. Lệnh dưới đây chạy trước khi thay đổi lược đồ hoặc phục hồi dự án.
 

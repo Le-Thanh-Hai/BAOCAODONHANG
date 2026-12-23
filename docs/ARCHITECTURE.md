@@ -11,6 +11,7 @@ Chuyển bảng tính mua sắm và báo cáo tuần sang quy trình tập trung
 | Giao diện | React, TypeScript, Vite, CSS, Lucide, Recharts | Dashboard, 14 mục điều hướng, màn hình chi tiết, responsive |
 | API | Cloudflare Workers, Hono | Kiểm tra dữ liệu và quyền trên mỗi yêu cầu |
 | Dữ liệu | Cloudflare D1 | Dữ liệu, ngành mua sắm, quan hệ, phiên, lịch sử, quản lý import |
+| Xác thực khi khởi tạo qua web | Durable Object dùng SQLite | Lưu khóa riêng khỏi D1 và xác minh mật khẩu |
 | Tệp | R2 riêng tư | Đính kèm đơn, giai đoạn, báo cáo, logo, sao lưu nghiệp vụ |
 | Báo cáo | ExcelJS ở trình duyệt; XLSX OpenXML, pdf-lib ở Worker | Nhập có xem trước, xuất Excel và PDF Unicode |
 | Outlook | Microsoft Entra ID OAuth 2.0 PKCE và Graph | Ủy quyền hộp thư cá nhân, kiểm tra kết nối, gửi và nhật ký |
@@ -44,7 +45,7 @@ Chuyển bảng tính mua sắm và báo cáo tuần sang quy trình tập trung
 
 Mật khẩu dùng Argon2id qua thư viện đã có, salt riêng và secret pepper ngoài mã nguồn. Cookie Secure, HttpOnly, SameSite=Lax, 8 giờ. Phiên chỉ lưu băm token, thu hồi khi đổi mật khẩu hoặc quyền. API kiểm tra origin của lệnh ghi và giới hạn lần xác thực. Admin cuối cùng đang hoạt động được bảo vệ bằng trigger D1. Token Graph được mã hóa AES-GCM trên D1, chỉ kết nối qua quyền ủy quyền của hộp thư. Tệp xác minh kích thước, chữ ký và loại tệp trước khi ghi R2. Kiểm tra quyền lúc tải.
 
-Quy mô thiết kế 01 quản trị viên, khoảng 10 người dùng thường xuyên. Hạ tầng Worker Paid phù hợp cho tải CPU xuất PDF và Argon2id. Để mở rộng, xem xét luồng báo cáo nền, tìm kiếm toàn văn và tích hợp SAP qua giao diện trung gian dựa trên phạm vi được duyệt.
+Quy mô thiết kế 01 quản trị viên, khoảng 10 người dùng thường xuyên. Hạ tầng Worker Paid phù hợp với tải CPU khi xuất PDF. Durable Object phụ trách Argon2id cho tài khoản khởi tạo qua web. Để mở rộng, xem xét luồng báo cáo nền, tìm kiếm toàn văn và tích hợp SAP qua giao diện trung gian dựa trên phạm vi được duyệt.
 
 ## Tiêu chí nghiệm thu
 

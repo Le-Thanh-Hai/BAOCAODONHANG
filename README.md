@@ -12,13 +12,13 @@ npm run check
 npm test
 ```
 
-Xem [hướng dẫn cài đặt và triển khai](docs/INSTALLATION_GUIDE_VI.md) để khởi tạo Admin `hien`, chạy tại máy hoặc triển khai lên workers.dev. Ở môi trường từ xa, script cấp mật khẩu khởi tạo mạnh riêng và yêu cầu đổi ở lần đăng nhập đầu.
+Xem [hướng dẫn cài đặt và triển khai](docs/INSTALLATION_GUIDE_VI.md) để kích hoạt website bằng mã trong file Excel tài khoản được bàn giao riêng. Tài khoản `hien` và `user01` đến `user10` đều phải đổi mật khẩu ở lần đăng nhập đầu.
 
 ## Cập nhật bản đang triển khai trên GitHub
 
 Giải nén gói và đưa nội dung vào thư mục gốc của repo đang kết nối Worker `baocaodonhang`. Dùng `npm run build` làm Build command và `npx wrangler deploy` làm Deploy command. Kiểm tra lượt build của commit mới.
 
-Wrangler tra D1 theo tên `procurement-db`. Cấu hình triển khai mặc định dùng D1 và Static Assets để xử lý lỗi 10085 khi tài khoản chưa có bucket R2. Đính kèm hồ sơ, tải ảnh logo và sao lưu nghiệp vụ qua giao diện cần cấu hình R2. Xem cách bật kho tệp trong hướng dẫn cài đặt. Khi dùng D1 mới, áp dụng migration và khởi tạo Admin theo cùng hướng dẫn.
+Wrangler tra D1 theo tên `procurement-db`. Cấu hình mặc định dùng D1, Static Assets và kho khóa xác thực SQLite của Worker. Triển khai mặc định phù hợp với tài khoản chưa có bucket R2. Đính kèm hồ sơ, tải ảnh logo và sao lưu nghiệp vụ qua giao diện cần cấu hình R2. Xem cách bật kho tệp trong hướng dẫn cài đặt. Với D1 mới, mở URL Worker và nhập mã ở ô C5 của file Excel. Website áp dụng migration và tạo tài khoản trong bước kích hoạt. Giữ file Excel riêng vì có mật khẩu tạm và mã kích hoạt.
 
 ## Dữ liệu và mẫu nhập
 
@@ -40,7 +40,7 @@ Mẫu Excel nhập đơn hàng, nhập thành viên và báo cáo tuần nằm t
 - `backend/` chứa API, quyền, nhập xuất, xác thực, Outlook và R2.
 - `shared/` chứa giai đoạn, tuần ISO, cột Excel và hàm băm mật khẩu dùng trong Worker và bootstrap.
 - `migrations/` là nguồn phiên bản lược đồ D1.
-- `scripts/` có bootstrap, chạy thử tại máy và chuyển bảng PDF tuần 35 sang Excel.
+- `scripts/` có bootstrap, công cụ tạo bộ kích hoạt, chạy thử tại máy và chuyển bảng PDF tuần 35 sang Excel.
 - `tests/` có kiểm thử API và Chromium.
 
 Trước khi nạp vào D1 đang sử dụng, kiểm tra tương thích với lược đồ hiện có. Gói này có migration khởi tạo cho D1 mới. Để chuyển dữ liệu từ bản quản lý trước, hãy xuất Excel, đối soát và nhập qua quy trình xem trước.

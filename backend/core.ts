@@ -7,6 +7,7 @@ export interface Env {
   FILES?: R2Bucket
   ASSETS: Fetcher
   AUTH_PEPPER?: string
+  AUTH_VAULT?: DurableObjectNamespace
   APP_ORIGIN?: string
   MS_TENANT_ID?: string
   MS_CLIENT_ID?: string

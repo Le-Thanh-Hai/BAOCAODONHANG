@@ -37,3 +37,14 @@ Môi trường kiểm thử 23/12/2026: Node.js 24.24, Wrangler 4.177, D1/R2 c�
 - Kiểm tra kiểu TypeScript, build Vite và Wrangler deploy dry-run thành công.
 - Hai bộ kiểm thử Wrangler cục bộ đạt 7/7 nhóm mỗi bộ. Cấu hình mặc định kiểm tra quản lý đơn hàng, báo cáo, Excel/PDF và thông báo rõ khi sử dụng tính năng kho tệp. Cấu hình có R2 kiểm tra cả thao tác đính kèm và sao lưu. Dữ liệu D1 được xác minh sau khi khởi động lại Worker.
 - Chạy Wrangler CI với Cloudflare API mô phỏng cho cả D1 đã có và D1 tạo mới. Cả hai lần đã gửi phiên bản Worker với D1 và không truy cập API R2. Lượt deploy trên tài khoản Cloudflare thực tế chạy sau khi cập nhật repo.
+
+## Bản kích hoạt trên website
+
+- Kiểm tra kiểu TypeScript, build Vite và Wrangler deploy dry-run đều đạt.
+- Kiểm thử trên Wrangler với D1 mới cho thấy mã sai bị từ chối. Khi gửi đồng thời hai yêu cầu hợp lệ, chỉ một yêu cầu tạo được tài khoản.
+- Đăng nhập được với 1 Admin và 10 User. Lần đăng nhập đầu yêu cầu đổi mật khẩu. Mật khẩu cũ và phiên cũ bị thu hồi sau khi đổi. Kiểm tra giới hạn quyền User và thao tác tạo tài khoản đều đạt.
+- Sau khi khởi động lại cùng D1 và Durable Object, tài khoản vẫn hoạt động và mã kích hoạt không dùng lại được. Wrangler nhận đủ các migration.
+- Chromium kiểm tra luồng kích hoạt, đăng nhập và yêu cầu đổi mật khẩu trên D1 đã áp dụng migration và chưa có tài khoản.
+- Bộ kiểm thử hồi quy đạt 7/7 nhóm chức năng. Wrangler CI chạy với API Cloudflare mô phỏng và gửi đúng D1, Durable Object SQLite và Static Assets. Tài khoản Cloudflare thật chưa được triển khai trong lượt kiểm thử này.
+
+Khi thay đổi các tệp SQL trong `migrations/`, chạy `python3 scripts/generate-setup-schema.py` để cập nhật lược đồ cho lần cài mới.

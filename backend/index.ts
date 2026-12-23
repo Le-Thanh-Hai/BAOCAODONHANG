@@ -9,6 +9,7 @@ import {imports} from './imports'
 import {exportsRoutes} from './exports'
 import {outlook} from './outlook'
 import {backup} from './backup'
+export {CredentialVault} from './credential-vault'
 
 const app=new Hono<Bindings>().basePath('/api')
 app.use('*',async(c,next)=>{

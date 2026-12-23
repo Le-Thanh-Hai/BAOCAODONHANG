@@ -1,19 +1,14 @@
 import {Hono} from 'hono'
 import {getCookie,setCookie,deleteCookie} from 'hono/cookie'
-import {passwordHash,verifyPassword} from '../shared/credentials.mjs'
-import {type Bindings,type Ctx,type Actor,audit,digest,fail,json,one,prep,random,required,rows,str} from './core'
+import {type Bindings,type Ctx,type Actor,audit,digest,fail,json,one,prep,random,required,rows} from './core'
+import {hashAccountPassword,matchesPassword} from './credential-vault'
+import {setupRoutes} from './setup'
 
 const COOKIE='__Host-procurement'
 const SESSION_MS=8*3600000
-const dummyHash='argon2id$1$MDAwMDAwMDAwMDAwMDAwMA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
-export const authRoutes=new Hono<Bindings>()
+export const authRoutes=new Hono<Bindings>().route('/',setupRoutes)
 const cookieOptions={path:'/',secure:true,httpOnly:true,sameSite:'Lax' as const}
 
-export function pepper(c:Ctx) {
-  const secret=c.env.AUTH_PEPPER
-  if(!secret || secret.length<32) return fail(503,'Quản trị viên cần cấu hình AUTH_PEPPER.')
-  return secret
-}
 export async function authenticate(c:Ctx) {
   const token=getCookie(c,COOKIE)
   if(!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return fail(401,'Vui lòng đăng nhập.')
@@ -58,10 +53,14 @@ authRoutes.post('/login',async c=>{
   const b=await json(c,6000)
   const user=normalizeUsername(b.username)
   const password=passwordValue(b.password)
-  const secret=pepper(c)
-  const loginKey=await throttle(c,user)
+  const loginKey=await throttle(c,user).catch((error:unknown)=>{
+    if(error instanceof Error&&/no such table: login_limits/.test(error.message)) {
+      return fail(409,'Website cần kích hoạt lần đầu. Anh tải lại trang để nhập mã kích hoạt.')
+    }
+    throw error
+  })
   const account=await one<Actor&{password_hash:string;deleted_at:string|null}>(c,'SELECT * FROM users WHERE username=?',user)
-  const match=await verifyPassword(password,secret,account?.password_hash??dummyHash)
+  const match=await matchesPassword(c,password,account?.password_hash)
   if(!account || !match || !account.active || account.deleted_at) {
     await audit(c,'LOGIN_FAILED','user',null,null,null,null).run()
     return fail(401,'Tên đăng nhập hoặc mật khẩu không đúng.')
@@ -96,11 +95,11 @@ authRoutes.post('/password',async c=>{
   const b=await json(c,6000)
   const now=passwordValue(b.current),next=validPassword(b.password)
   if(now===next) return fail(400,'Mật khẩu mới phải khác mật khẩu hiện tại.')
-  const secret=pepper(c)
   await throttle(c,actor.username)
   const previous=await one<{password_hash:string}>(c,'SELECT password_hash FROM users WHERE id=?',actor.id)
-  if(!previous || !await verifyPassword(now,secret,previous.password_hash)) return fail(400,'Mật khẩu hiện tại không đúng.')
-  const hash=await passwordHash(next,secret)
+  if(!previous) return fail(400,'Mật khẩu hiện tại không đúng.')
+  if(!await matchesPassword(c,now,previous.password_hash)) return fail(400,'Mật khẩu hiện tại không đúng.')
+  const hash=await hashAccountPassword(c,next,previous.password_hash)
   const token=random()
   const key=await digest(token)
   const guard=random(18)
@@ -126,5 +125,5 @@ authRoutes.post('/sessions/revoke',async c=>{
 })
 export async function temporaryPassword(c:Ctx) {
   const password=random(15)+'Aa9'
-  return {password,hash:await passwordHash(password,pepper(c))}
+  return {password,hash:await hashAccountPassword(c,password)}
 }
